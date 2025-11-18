@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Algorithm Race: Human vs AI</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=VT323&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <h1>HUMAN VS ALGORITHM</h1>
+
+    <div id="scoreboard">
+      <div class="score-item player-score">
+        PLAYER Cost:
+        <span id="p-steps" class="score-val">0</span>
+      </div>
+      <div class="score-item">
+        BOT Cost:
+        <span id="b-steps" class="score-val">0</span>
+      </div>
+    </div>
+
+    <div id="game-container">
+      <canvas id="gridCanvas" width="800" height="600"></canvas>
+    </div>
+
+    <div id="status">SẴN SÀNG</div>
+
+    <div id="controls">
+      <div>
+        <label>Mode:</label>
+        <select id="modeSelect" onchange="stopGame()">
+          <option value="visual">1. Mô phỏng</option>
+          <option value="versus">2. Đua tốc độ</option>
+        </select>
+      </div>
+      <div>
+        <label>Algo:</label>
+        <select id="algoSelect" onchange="stopGame()">
+          <option value="BFS">BFS</option>
+          <option value="DFS">DFS</option>
+          <option value="Dijkstra">Dijkstra</option>
+          <option value="AStar">A*</option>
+        </select>
+      </div>
+      <div id="editTools">
+        <button onclick="setTool('wall')" id="btn-wall">Tường</button>
+        <button onclick="setTool('mud')" id="btn-mud">Bùn (Cost 5)</button>
+        <button onclick="setTool('start')" id="btn-start">Start</button>
+        <button onclick="setTool('end')" id="btn-end">End</button>
+        <button onclick="clearPath()">Xóa Đường</button>
+        <button onclick="resetGrid()">Reset Map</button>
+      </div>
+      <div
+        style="
+          width: 100%;
+          display: flex;
+          justify-content: center;
+          gap: 10px;
+          margin-top: 10px;
+        "
+      >
+        <button onclick="generateMaze()">Random Map</button>
+        <button id="btn-action" onclick="toggleGame()">START GAME</button>
+      </div>
+    </div>
+
+    <div id="legend">
+      <div class="legend-item">
+        <div class="box" style="background: white"></div>
+        Đường (1)
+      </div>
+      <div class="legend-item">
+        <div class="box" style="background: black"></div>
+        Tường
+      </div>
+      <div class="legend-item">
+        <div class="box" style="background: #795548"></div>
+        Bùn (5)
+      </div>
+      <div class="legend-item">
+        <div class="box" style="background: #90ee90"></div>
+        Đang xét
+      </div>
+      <div class="legend-item">
+        <div class="box" style="background: #ffcccb"></div>
+        Đã xét
+      </div>
+      <div class="legend-item">
+        <div class="box" style="background: gold"></div>
+        Đường đi
+      </div>
+    </div>
+
+    <script src="./script.js"></script>
+  </body>
+</html>
