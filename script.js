@@ -1,10 +1,9 @@
-/** CẤU HÌNH GAME **/
+/** CẤU HÌNH **/
 const canvas = document.getElementById("gridCanvas");
 const ctx = canvas.getContext("2d");
-const COLS = 40;
-const ROWS = 30;
-const TILE_SIZE = 20;
-
+const COLS = 40,
+  ROWS = 30,
+  TILE_SIZE = 20;
 const COLORS = {
   empty: "#ecf0f1",
   wall: "#2c3e50",
@@ -16,28 +15,45 @@ const COLORS = {
   path: "#f1c40f",
 };
 
-let grid = [];
-let startNode = null;
-let endNode = null;
-let currentTool = "wall";
-
-// State
-let isRunning = false;
-let isPaused = false;
-let isFinished = false;
-let gameMode = "visual";
-
-let playerPos = { x: 0, y: 0 };
-let botPath = [];
-let botStep = 0;
-let animationId = null;
-let blinkInterval = null;
-
-// Biến tính điểm (Cost)
-let playerStepCount = 0;
-let botTotalCost = 0; // Biến mới để tính tổng chi phí của Bot
-
+let grid = [],
+  startNode = null,
+  endNode = null,
+  currentTool = "wall";
+let isRunning = false,
+  isPaused = false,
+  isFinished = false,
+  gameMode = "visual";
+let playerPos = { x: 0, y: 0 },
+  botPath = [],
+  botStep = 0,
+  animationId = null,
+  blinkInterval = null;
+let playerCost = 0,
+  botCost = 0,
+  nodesVisited = 0,
+  finalPathCost = 0;
 const btnAction = document.getElementById("btn-action");
+
+// --- MODAL LOGIC ---
+const modalOverlay = document.getElementById("modal-overlay");
+const modalTitle = document.getElementById("modal-title");
+const modalMsg = document.getElementById("modal-msg");
+
+function showModal(title, msg) {
+  modalTitle.innerText = title;
+  modalMsg.innerHTML = msg; // Cho phép dùng thẻ <br>
+  modalOverlay.style.display = "flex";
+
+  // Đổi màu tiêu đề dựa trên kết quả
+  if (title.includes("THẮNG")) modalTitle.style.color = "#2ecc71"; // Xanh
+  else if (title.includes("THUA")) modalTitle.style.color = "#e74c3c"; // Đỏ
+  else modalTitle.style.color = "#f1c40f"; // Vàng
+}
+
+function closeModal() {
+  modalOverlay.style.display = "none";
+}
+// -------------------
 
 class Node {
   constructor(x, y) {
@@ -53,7 +69,6 @@ class Node {
     this.scanning = false;
     this.isPath = false;
   }
-
   draw(ctx) {
     let color = COLORS[this.type];
     if (this.type === "empty" || this.type === "mud") {
@@ -61,7 +76,6 @@ class Node {
       if (this.scanning) color = COLORS.open;
     }
     if (this.isPath) color = COLORS.path;
-
     ctx.fillStyle = color;
     ctx.fillRect(
       this.x * TILE_SIZE,
@@ -69,7 +83,6 @@ class Node {
       TILE_SIZE - 1,
       TILE_SIZE - 1
     );
-
     if (this.type === "mud" && !this.visited && !this.isPath) {
       ctx.fillStyle = "rgba(0,0,0,0.3)";
       ctx.fillRect(
@@ -86,9 +99,7 @@ function initGrid() {
   grid = [];
   for (let x = 0; x < COLS; x++) {
     grid[x] = [];
-    for (let y = 0; y < ROWS; y++) {
-      grid[x][y] = new Node(x, y);
-    }
+    for (let y = 0; y < ROWS; y++) grid[x][y] = new Node(x, y);
   }
   startNode = grid[2][15];
   endNode = grid[37][15];
@@ -97,12 +108,10 @@ function initGrid() {
   drawGrid();
 }
 
-// Vẽ Sprite
 function drawPixelSprite(ctx, x, y, type) {
-  const size = TILE_SIZE;
-  const px = x * size;
-  const py = y * size;
-
+  const p = TILE_SIZE,
+    px = x * p,
+    py = y * p;
   ctx.save();
   if (type === "player") {
     ctx.fillStyle = "#3498db";
@@ -111,27 +120,20 @@ function drawPixelSprite(ctx, x, y, type) {
     ctx.fillRect(px + 6, py + 8, 8, 4);
     ctx.fillStyle = "#2980b9";
     ctx.fillRect(px + 2, py + 12, 16, 6);
-    ctx.fillStyle = "#bdc3c7";
-    ctx.fillRect(px + 16, py + 4, 2, 10);
   } else {
     ctx.fillStyle = "#8e44ad";
     ctx.fillRect(px + 4, py + 4, 12, 12);
     ctx.fillStyle = "#e74c3c";
     ctx.fillRect(px + 6, py + 6, 3, 3);
     ctx.fillRect(px + 11, py + 6, 3, 3);
-    ctx.fillStyle = "#95a5a6";
-    ctx.fillRect(px + 9, py + 1, 2, 3);
   }
   ctx.restore();
 }
 
 function drawGrid() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  for (let x = 0; x < COLS; x++) {
-    for (let y = 0; y < ROWS; y++) {
-      grid[x][y].draw(ctx);
-    }
-  }
+  for (let x = 0; x < COLS; x++)
+    for (let y = 0; y < ROWS; y++) grid[x][y].draw(ctx);
   if (gameMode === "versus" && isRunning) {
     drawPixelSprite(ctx, playerPos.x, playerPos.y, "player");
     if (botPath.length > 0 && botStep < botPath.length) {
@@ -180,11 +182,9 @@ canvas.addEventListener("mousemove", (e) => {
 
 function handleInput(e) {
   if (isRunning) return;
-
   const rect = canvas.getBoundingClientRect();
   const x = Math.floor((e.clientX - rect.left) / TILE_SIZE);
   const y = Math.floor((e.clientY - rect.top) / TILE_SIZE);
-
   if (x >= 0 && x < COLS && y >= 0 && y < ROWS) {
     const node = grid[x][y];
     if (
@@ -193,7 +193,6 @@ function handleInput(e) {
       currentTool !== "end"
     )
       return;
-
     if (currentTool === "wall") {
       node.type = "wall";
       node.weight = Infinity;
@@ -222,6 +221,7 @@ function stopGame() {
   btnAction.innerText = "START GAME";
   btnAction.style.background = "#c0392b";
   document.getElementById("status").innerText = "SẴN SÀNG";
+  updateScoreUI();
 }
 
 function toggleGame() {
@@ -246,35 +246,70 @@ function toggleGame() {
   }
 }
 
+function updateScoreUI() {
+  const mode = document.getElementById("modeSelect").value;
+  const scoreLeft = document.getElementById("score-left");
+  const scoreRight = document.getElementById("score-right");
+  scoreRight.classList.remove("visual-result");
+  if (mode === "visual") {
+    scoreLeft.innerHTML =
+      'NODES VISITED: <span id="p-val" class="score-val">0</span>';
+    scoreRight.innerHTML =
+      'PATH COST: <span id="b-val" class="score-val">0</span>';
+    scoreRight.classList.add("visual-result");
+    document.getElementById("p-val").innerText = nodesVisited;
+    document.getElementById("b-val").innerText = finalPathCost;
+  } else {
+    scoreLeft.innerHTML =
+      'PLAYER Cost: <span id="p-val" class="score-val">0</span>';
+    scoreRight.innerHTML =
+      'BOT Cost: <span id="b-val" class="score-val">0</span>';
+    document.getElementById("p-val").innerText = playerCost;
+    document.getElementById("b-val").innerText = botCost;
+  }
+}
+
 async function startGameFlow() {
   clearPath(false);
   isRunning = true;
   isPaused = false;
   gameMode = document.getElementById("modeSelect").value;
   const algo = document.getElementById("algoSelect").value;
+  updateScoreUI();
 
   if (gameMode === "visual") {
     btnAction.innerText = "STOP";
-  } else {
-    btnAction.innerText = "PAUSE";
-    btnAction.style.background = "#f39c12";
-  }
+    document.getElementById("status").innerText =
+      "ĐANG MÔ PHỎNG " + algo + "...";
+    nodesVisited = 0;
+    finalPathCost = 0;
+    updateScoreUI();
 
-  if (gameMode === "visual") {
-    document.getElementById("status").innerText = "ĐANG CHẠY MÔ PHỎNG...";
-    await runAlgorithm(algo, true);
+    const path = await runAlgorithm(algo, true);
+
     if (isRunning) {
       isRunning = false;
       finishGameAnimation();
       btnAction.innerText = "START GAME";
       btnAction.style.background = "#c0392b";
+      // HIỂN THỊ MODAL KẾT QUẢ CHO VISUAL
+      if (path.length > 0) {
+        showModal(
+          "HOÀN THÀNH!",
+          `Thuật toán: ${algo}<br>Đã duyệt: ${nodesVisited} ô<br>Chi phí đường đi: ${finalPathCost}`
+        );
+      } else {
+        showModal("KHÔNG TÌM THẤY!", "Không có đường đi đến đích.");
+      }
     }
   } else {
+    btnAction.innerText = "PAUSE";
+    btnAction.style.background = "#f39c12";
     document.getElementById("status").innerText = "ĐUA NGAY!";
     playerPos = { x: startNode.x, y: startNode.y };
-    playerStepCount = 0;
-    botTotalCost = 0; // Reset điểm Bot
-    updateScoreboard();
+    playerCost = 0;
+    botCost = 0;
+    updateScoreUI();
 
     let path = await runAlgorithm(algo, false);
     botPath = path;
@@ -285,14 +320,10 @@ async function startGameFlow() {
 
     animationId = setInterval(() => {
       if (isPaused) return;
-
       if (botPath && botStep < botPath.length - 1) {
         botStep++;
-        // --- LOGIC TÍNH ĐIỂM BOT ---
-        let currentNode = botPath[botStep];
-        botTotalCost += currentNode.weight;
-        // ---------------------------
-        updateScoreboard();
+        botCost += botPath[botStep].weight;
+        document.getElementById("b-val").innerText = botCost;
       }
       drawGrid();
       checkWin();
@@ -301,16 +332,16 @@ async function startGameFlow() {
 }
 
 function getNeighbors(node) {
-  let res = [];
-  let dirs = [
-    [0, 1],
-    [0, -1],
-    [1, 0],
-    [-1, 0],
-  ];
+  let res = [],
+    dirs = [
+      [0, 1],
+      [0, -1],
+      [1, 0],
+      [-1, 0],
+    ];
   for (let d of dirs) {
-    let nx = node.x + d[0];
-    let ny = node.y + d[1];
+    let nx = node.x + d[0],
+      ny = node.y + d[1];
     if (nx >= 0 && nx < COLS && ny >= 0 && ny < ROWS) {
       if (grid[nx][ny].type !== "wall") res.push(grid[nx][ny]);
     }
@@ -323,8 +354,8 @@ function heuristic(a, b) {
 }
 
 async function runAlgorithm(algoName, visualize) {
-  let openSet = [startNode];
-  let closedSet = [];
+  let openSet = [startNode],
+    closedSet = [];
   for (let x = 0; x < COLS; x++)
     for (let y = 0; y < ROWS; y++) {
       grid[x][y].g = Infinity;
@@ -336,9 +367,8 @@ async function runAlgorithm(algoName, visualize) {
 
   while (openSet.length > 0) {
     if (!isRunning && visualize) return [];
-
-    let current = null;
-    let idx = 0;
+    let current = null,
+      idx = 0;
 
     if (algoName === "AStar" || algoName === "Dijkstra") {
       let minF = Infinity;
@@ -359,8 +389,12 @@ async function runAlgorithm(algoName, visualize) {
     }
 
     if (current === endNode) {
-      let temp = current;
-      let path = [];
+      if (visualize) {
+        finalPathCost = current.g;
+        document.getElementById("b-val").innerText = finalPathCost;
+      }
+      let temp = current,
+        path = [];
       while (temp) {
         path.push(temp);
         if (visualize) temp.isPath = true;
@@ -374,6 +408,8 @@ async function runAlgorithm(algoName, visualize) {
     closedSet.push(current);
 
     if (visualize) {
+      nodesVisited++;
+      document.getElementById("p-val").innerText = nodesVisited;
       current.visited = true;
       current.scanning = false;
       if (closedSet.length % 2 === 0) {
@@ -415,37 +451,24 @@ async function runAlgorithm(algoName, visualize) {
 
 window.addEventListener("keydown", (e) => {
   if (!isRunning || gameMode !== "versus" || isPaused) return;
-
-  let nextX = playerPos.x;
-  let nextY = playerPos.y;
-
+  let nextX = playerPos.x,
+    nextY = playerPos.y;
   if (e.key === "ArrowUp" || e.key === "w") nextY--;
   if (e.key === "ArrowDown" || e.key === "s") nextY++;
   if (e.key === "ArrowLeft" || e.key === "a") nextX--;
   if (e.key === "ArrowRight" || e.key === "d") nextX++;
-
   if (nextX >= 0 && nextX < COLS && nextY >= 0 && nextY < ROWS) {
     let cell = grid[nextX][nextY];
     if (cell.type !== "wall") {
       playerPos.x = nextX;
       playerPos.y = nextY;
-
-      // --- LOGIC TÍNH ĐIỂM PLAYER MỚI ---
-      // Nếu là bùn thì +5, đất thường +1 (lấy từ cell.weight)
-      playerStepCount += cell.weight;
-      // ----------------------------------
-
-      updateScoreboard();
+      playerCost += cell.weight;
+      document.getElementById("p-val").innerText = playerCost;
       drawGrid();
       checkWin();
     }
   }
 });
-
-function updateScoreboard() {
-  document.getElementById("p-steps").innerText = playerStepCount;
-  document.getElementById("b-steps").innerText = botTotalCost;
-}
 
 function checkWin() {
   let playerWin = playerPos.x === endNode.x && playerPos.y === endNode.y;
@@ -458,22 +481,19 @@ function checkWin() {
   if (playerWin || botWin) {
     stopGame();
     finishGameAnimation();
-
+    // THAY THẾ ALERT BẰNG SHOW MODAL
     if (playerWin && !botWin) {
-      document.getElementById("status").innerText =
-        "BẠN THẮNG! (Cost: " + playerStepCount + ")";
-      setTimeout(
-        () =>
-          alert("THẮNG! Cost: " + playerStepCount + " vs Bot: " + botTotalCost),
-        100
+      showModal(
+        "BẠN THẮNG!",
+        `Con người > Máy móc<br>Chi phí của bạn: ${playerCost}<br>Máy tính mới đi được: ${botCost}`
       );
     } else if (!playerWin && botWin) {
-      document.getElementById("status").innerText =
-        "MÁY THẮNG! (Cost: " + botTotalCost + ")";
-      setTimeout(() => alert("THUA! Bot Cost: " + botTotalCost), 100);
+      showModal(
+        "BẠN THUA!",
+        `Máy tính quá nhanh!<br>Chi phí Máy: ${botCost}<br>Chi phí Bạn: ${playerCost}`
+      );
     } else {
-      document.getElementById("status").innerText = "HÒA!";
-      setTimeout(() => alert("HÒA!"), 100);
+      showModal("HÒA!", `Tốc độ ngang nhau.<br>Cả hai cùng về đích.`);
     }
   }
 }
@@ -489,15 +509,16 @@ function finishGameAnimation() {
 function resetGrid() {
   stopGame();
   initGrid();
-  playerStepCount = 0;
-  botTotalCost = 0;
-  updateScoreboard();
+  playerCost = 0;
+  botCost = 0;
+  nodesVisited = 0;
+  finalPathCost = 0;
+  updateScoreUI();
 }
 
 function clearPath(resetStatus = true) {
   if (resetStatus) stopGame();
-
-  for (let x = 0; x < COLS; x++) {
+  for (let x = 0; x < COLS; x++)
     for (let y = 0; y < ROWS; y++) {
       let n = grid[x][y];
       n.g = 0;
@@ -508,15 +529,13 @@ function clearPath(resetStatus = true) {
       n.scanning = false;
       n.isPath = false;
     }
-  }
   drawGrid();
   if (resetStatus) document.getElementById("status").innerText = "SẴN SÀNG";
 }
 
 function generateMaze() {
   stopGame();
-
-  for (let x = 0; x < COLS; x++) {
+  for (let x = 0; x < COLS; x++)
     for (let y = 0; y < ROWS; y++) {
       let n = grid[x][y];
       n.type = "empty";
@@ -529,9 +548,7 @@ function generateMaze() {
       n.scanning = false;
       n.isPath = false;
     }
-  }
-
-  for (let x = 0; x < COLS; x++) {
+  for (let x = 0; x < COLS; x++)
     for (let y = 0; y < ROWS; y++) {
       if (Math.random() < 0.3) {
         grid[x][y].type = "wall";
@@ -541,20 +558,20 @@ function generateMaze() {
         grid[x][y].weight = 5;
       }
     }
-  }
   cleanArea(startNode.x, startNode.y);
   cleanArea(endNode.x, endNode.y);
   startNode.type = "start";
   endNode.type = "end";
-
-  playerStepCount = 0;
-  botTotalCost = 0;
-  updateScoreboard();
+  playerCost = 0;
+  botCost = 0;
+  nodesVisited = 0;
+  finalPathCost = 0;
+  updateScoreUI();
   drawGrid();
 }
 
 function cleanArea(cx, cy) {
-  for (let i = -2; i <= 2; i++) {
+  for (let i = -2; i <= 2; i++)
     for (let j = -2; j <= 2; j++) {
       let nx = cx + i,
         ny = cy + j;
@@ -563,8 +580,8 @@ function cleanArea(cx, cy) {
         grid[nx][ny].weight = 1;
       }
     }
-  }
 }
 
 initGrid();
 setTool("wall");
+updateScoreUI();

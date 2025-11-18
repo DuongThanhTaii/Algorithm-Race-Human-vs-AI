@@ -2,7 +2,7 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <title>Algorithm Race: Human vs AI</title>
+    <title>PROJECT CUỐI KỲ - AI</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -10,91 +10,101 @@
       href="https://fonts.googleapis.com/css2?family=VT323&display=swap"
       rel="stylesheet"
     />
+
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
+    <div id="modal-overlay">
+      <div class="modal-box">
+        <h2 id="modal-title">VICTORY!</h2>
+        <p id="modal-msg">Bạn đã thắng với chi phí 50.</p>
+        <button id="modal-close-btn" onclick="closeModal()">TIẾP TỤC</button>
+      </div>
+    </div>
+
     <h1>HUMAN VS ALGORITHM</h1>
 
-    <div id="scoreboard">
-      <div class="score-item player-score">
-        PLAYER Cost:
-        <span id="p-steps" class="score-val">0</span>
+    <div class="main-layout">
+      <div class="left-panel">
+        <div id="legend">
+          <div class="legend-item">
+            <div class="box" style="background: white"></div>
+            Đường (1)
+          </div>
+          <div class="legend-item">
+            <div class="box" style="background: black"></div>
+            Tường
+          </div>
+          <div class="legend-item">
+            <div class="box" style="background: #795548"></div>
+            Bùn (5)
+          </div>
+          <div class="legend-item">
+            <div class="box" style="background: #90ee90"></div>
+            Đang xét
+          </div>
+          <div class="legend-item">
+            <div class="box" style="background: #ffcccb"></div>
+            Đã xét
+          </div>
+          <div class="legend-item">
+            <div class="box" style="background: gold"></div>
+            Kết quả
+          </div>
+        </div>
       </div>
-      <div class="score-item">
-        BOT Cost:
-        <span id="b-steps" class="score-val">0</span>
-      </div>
-    </div>
 
-    <div id="game-container">
-      <canvas id="gridCanvas" width="800" height="600"></canvas>
-    </div>
+      <div class="center-panel">
+        <div id="scoreboard">
+          <div class="score-item player-score" id="score-left">
+            PLAYER Cost:
+            <span id="p-val" class="score-val">0</span>
+          </div>
+          <div class="score-item" id="score-right">
+            BOT Cost:
+            <span id="b-val" class="score-val">0</span>
+          </div>
+        </div>
 
-    <div id="status">SẴN SÀNG</div>
+        <div id="game-container">
+          <canvas id="gridCanvas" width="800" height="600"></canvas>
+        </div>
 
-    <div id="controls">
-      <div>
-        <label>Mode:</label>
-        <select id="modeSelect" onchange="stopGame()">
-          <option value="visual">1. Mô phỏng</option>
-          <option value="versus">2. Đua tốc độ</option>
-        </select>
+        <div id="status">SẴN SÀNG</div>
       </div>
-      <div>
-        <label>Algo:</label>
-        <select id="algoSelect" onchange="stopGame()">
-          <option value="BFS">BFS</option>
-          <option value="DFS">DFS</option>
-          <option value="Dijkstra">Dijkstra</option>
-          <option value="AStar">A*</option>
-        </select>
-      </div>
-      <div id="editTools">
-        <button onclick="setTool('wall')" id="btn-wall">Tường</button>
-        <button onclick="setTool('mud')" id="btn-mud">Bùn (Cost 5)</button>
-        <button onclick="setTool('start')" id="btn-start">Start</button>
-        <button onclick="setTool('end')" id="btn-end">End</button>
-        <button onclick="clearPath()">Xóa Đường</button>
-        <button onclick="resetGrid()">Reset Map</button>
-      </div>
-      <div
-        style="
-          width: 100%;
-          display: flex;
-          justify-content: center;
-          gap: 10px;
-          margin-top: 10px;
-        "
-      >
-        <button onclick="generateMaze()">Random Map</button>
-        <button id="btn-action" onclick="toggleGame()">START GAME</button>
-      </div>
-    </div>
 
-    <div id="legend">
-      <div class="legend-item">
-        <div class="box" style="background: white"></div>
-        Đường (1)
-      </div>
-      <div class="legend-item">
-        <div class="box" style="background: black"></div>
-        Tường
-      </div>
-      <div class="legend-item">
-        <div class="box" style="background: #795548"></div>
-        Bùn (5)
-      </div>
-      <div class="legend-item">
-        <div class="box" style="background: #90ee90"></div>
-        Đang xét
-      </div>
-      <div class="legend-item">
-        <div class="box" style="background: #ffcccb"></div>
-        Đã xét
-      </div>
-      <div class="legend-item">
-        <div class="box" style="background: gold"></div>
-        Đường đi
+      <div class="right-panel">
+        <div id="controls">
+          <div class="control-group">
+            <label>CHẾ ĐỘ CHƠI</label>
+            <select id="modeSelect" onchange="stopGame()">
+              <option value="visual">1. Mô phỏng</option>
+              <option value="versus">2. Human VS Bot</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label>THUẬT TOÁN</label>
+            <select id="algoSelect" onchange="stopGame()">
+              <option value="BFS">BFS</option>
+              <option value="DFS">DFS</option>
+              <option value="Dijkstra">Dijkstra</option>
+              <option value="AStar">A*</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label>CÔNG CỤ VẼ</label>
+            <div id="editTools">
+              <button onclick="setTool('wall')" id="btn-wall">Tường</button>
+              <button onclick="setTool('mud')" id="btn-mud">Bùn</button>
+              <button onclick="setTool('start')" id="btn-start">Start</button>
+              <button onclick="setTool('end')" id="btn-end">End</button>
+            </div>
+            <button onclick="clearPath()">Xóa Đường</button>
+            <button onclick="resetGrid()">Xóa Map</button>
+            <button onclick="generateMaze()">Random Map</button>
+          </div>
+          <button id="btn-action" onclick="toggleGame()">START GAME</button>
+        </div>
       </div>
     </div>
 
