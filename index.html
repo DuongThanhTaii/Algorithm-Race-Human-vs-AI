@@ -2,107 +2,149 @@
 <html lang="vi">
   <head>
     <meta charset="UTF-8" />
-    <title>PROJECT CUỐI KỲ - AI</title>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <title>The Algorithm Challenge: Man vs Machine</title>
     <link
       href="https://fonts.googleapis.com/css2?family=VT323&display=swap"
       rel="stylesheet"
     />
-
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
     <div id="modal-overlay">
-      <div class="modal-box">
-        <h2 id="modal-title">VICTORY!</h2>
-        <p id="modal-msg">Bạn đã thắng với chi phí 50.</p>
-        <button id="modal-close-btn" onclick="closeModal()">TIẾP TỤC</button>
+      <div class="modal-content">
+        <h1 class="modal-title" id="m-title">VICTORY!</h1>
+        <p class="modal-text" id="m-text">...</p>
+        <button onclick="closeModal()">TIẾP TỤC / CHƠI LẠI</button>
       </div>
     </div>
 
-    <h1>HUMAN VS ALGORITHM</h1>
+    <div style="text-align: center">
+      <h1>ALGORITHM ARENA</h1>
+      <div class="subtitle">MAN VS MACHINE - AI PATHFINDING RACE</div>
+    </div>
 
     <div class="main-layout">
       <div class="left-panel">
-        <div id="legend">
-          <div class="legend-item">
-            <div class="box" style="background: white"></div>
-            Đường (1)
+        <div class="retro-box">
+          <div
+            style="
+              color: #f1c40f;
+              text-decoration: underline;
+              margin-bottom: 10px;
+              font-size: 24px;
+            "
+          >
+            BẢN ĐỒ
           </div>
           <div class="legend-item">
-            <div class="box" style="background: black"></div>
-            Tường
+            <div class="box-icon" style="background: #ecf0f1"></div>
+            Đường (Cost 1)
           </div>
           <div class="legend-item">
-            <div class="box" style="background: #795548"></div>
-            Bùn (5)
+            <div class="box-icon" style="background: #795548"></div>
+            Bùn Lầy (Cost 5)
           </div>
           <div class="legend-item">
-            <div class="box" style="background: #90ee90"></div>
-            Đang xét
+            <div class="box-icon" style="background: #2c3e50"></div>
+            Tường Chắn
           </div>
           <div class="legend-item">
-            <div class="box" style="background: #ffcccb"></div>
-            Đã xét
+            <div class="box-icon" style="background: #3498db"></div>
+            Xuất Phát
           </div>
           <div class="legend-item">
-            <div class="box" style="background: gold"></div>
-            Kết quả
+            <div class="box-icon" style="background: #e74c3c"></div>
+            Đích Đến
+          </div>
+        </div>
+
+        <div class="retro-box">
+          <div
+            style="
+              color: #2ecc71;
+              text-decoration: underline;
+              margin-bottom: 10px;
+              font-size: 24px;
+            "
+          >
+            THÔNG SỐ
+          </div>
+          <div class="legend-item">
+            <div class="box-icon" style="background: #90ee90"></div>
+            AI Đang xét
+          </div>
+          <div class="legend-item">
+            <div class="box-icon" style="background: #f1c40f"></div>
+            Đường đi AI
+          </div>
+          <br />
+          <div style="font-size: 18px; color: #95a5a6">
+            Tip: Dùng A* để thấy AI thông minh nhất!
           </div>
         </div>
       </div>
 
       <div class="center-panel">
         <div id="scoreboard">
-          <div class="score-item player-score" id="score-left">
-            PLAYER Cost:
+          <div style="color: #3498db">
+            PLAYER:
             <span id="p-val" class="score-val">0</span>
           </div>
-          <div class="score-item" id="score-right">
-            BOT Cost:
+          <div style="color: #e74c3c">
+            BOT:
             <span id="b-val" class="score-val">0</span>
           </div>
+        </div>
+
+        <div id="energy-container">
+          <div id="energy-fill"></div>
+          <div id="energy-text">ENERGY: 100/100</div>
         </div>
 
         <div id="game-container">
           <canvas id="gridCanvas" width="800" height="600"></canvas>
         </div>
-
-        <div id="status">SẴN SÀNG</div>
+        <div
+          id="status"
+          style="font-size: 24px; color: #f1c40f; margin-top: 5px"
+        >
+          SẴN SÀNG!
+        </div>
       </div>
 
       <div class="right-panel">
-        <div id="controls">
-          <div class="control-group">
-            <label>CHẾ ĐỘ CHƠI</label>
-            <select id="modeSelect" onchange="stopGame()">
-              <option value="visual">1. Mô phỏng</option>
-              <option value="versus">2. Human VS Bot</option>
-            </select>
+        <div class="retro-box">
+          <label>CHẾ ĐỘ</label>
+          <select id="modeSelect" onchange="resetGame()">
+            <option value="visual">1. Visual</option>
+            <option value="versus" selected>2. Human vs AI</option>
+          </select>
+
+          <label>ĐỐI THỦ AI</label>
+          <select id="algoSelect" onchange="resetGame()">
+            <option value="AStar">A*</option>
+            <option value="Dijkstra">Dijkstra</option>
+            <option value="BFS">BFS</option>
+            <option value="DFS">DFS</option>
+          </select>
+
+          <label>LEVEL / MAP</label>
+          <div class="tool-grid">
+            <button onclick="loadLevel(1)">LV 1</button>
+            <button onclick="loadLevel(2)">LV 2</button>
+            <button onclick="loadLevel(3)">LV 3</button>
+            <button onclick="generateMaze()">RND</button>
           </div>
-          <div class="control-group">
-            <label>THUẬT TOÁN</label>
-            <select id="algoSelect" onchange="stopGame()">
-              <option value="BFS">BFS</option>
-              <option value="DFS">DFS</option>
-              <option value="Dijkstra">Dijkstra</option>
-              <option value="AStar">A*</option>
-            </select>
+        </div>
+
+        <div class="retro-box">
+          <div class="tool-grid">
+            <button id="btn-wall" onclick="setTool('wall')">Tường</button>
+            <button id="btn-mud" onclick="setTool('mud')">Bùn</button>
+            <button id="btn-start" onclick="setTool('start')">Start</button>
+            <button id="btn-end" onclick="setTool('end')">End</button>
           </div>
-          <div class="control-group">
-            <label>CÔNG CỤ VẼ</label>
-            <div id="editTools">
-              <button onclick="setTool('wall')" id="btn-wall">Tường</button>
-              <button onclick="setTool('mud')" id="btn-mud">Bùn</button>
-              <button onclick="setTool('start')" id="btn-start">Start</button>
-              <button onclick="setTool('end')" id="btn-end">End</button>
-            </div>
-            <button onclick="clearPath()">Xóa Đường</button>
-            <button onclick="resetGrid()">Xóa Map</button>
-            <button onclick="generateMaze()">Random Map</button>
-          </div>
+          <button onclick="clearPath()">Xóa Đường</button>
           <button id="btn-action" onclick="toggleGame()">START GAME</button>
         </div>
       </div>
